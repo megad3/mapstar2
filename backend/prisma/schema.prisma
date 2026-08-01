@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum AuthProvider {
+  EMAIL
+  GOOGLE
+  PHONE
+}
+
+enum SubscriptionStatus {
+  FREE
+  PREMIUM
+  EXPIRED
+  CANCELLED
+}
+
+enum PlaceCategory {
+  RESTAURANT
+  NATURE
+  CULTURE
+  SPORT
+  NIGHTLIFE
+  FAMILLE
+  EVENEMENT
+}
+
+model User {
+  id            String       @id @default(cuid())
+  email         String?      @unique
+  phone         String?      @unique
+  passwordHash  String?
+  provider      AuthProvider @default(EMAIL)
+  googleId      String?      @unique
+  name          String
+  avatarUrl     String?
+  role          Role         @default(USER)
+  rememberMe    Boolean      @default(false)
+  emailVerified Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  subscription      Subscription?
+  favoritePlaces     Place[]            @relation("UserFavorites")
+  announcementReads  AnnouncementRead[]
+  refreshTokens      RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Subscription {
+  id            String             @id @default(cuid())
+  userId        String             @unique
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        SubscriptionStatus @default(FREE)
+  plan          String?            // "monthly" | "yearly"
+  stripeCustomerId String?
+  stripeSubscriptionId String?
+  startedAt     DateTime?
+  expiresAt     DateTime?
+  updatedAt     DateTime           @updatedAt
+}
+
+model Place {
+  id          String        @id @default(cuid())
+  name        String
+  description String
+  category    PlaceCategory
+  address     String
+  city        String
+  latitude    Float
+  longitude   Float
+  priceLevel  Int           @default(0) // 0 = gratuit, 1-4 = €..€€€€
+  imageUrl    String?
+  isPremiumOnly Boolean     @default(false)
+  isPublished Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  favoritedBy User[] @relation("UserFavorites")
+
+  @@index([city])
+  @@index([category])
+  @@index([latitude, longitude])
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  isActive  Boolean  @default(true)
+  audience  String   @default("all") // "all" | "premium" | "free"
+  createdAt DateTime @default(now())
+  expiresAt DateTime?
+
+  reads AnnouncementRead[]
+}
+
+model AnnouncementRead {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  readAt         DateTime     @default(now())
+
+  @@unique([userId, announcementId])
+}
