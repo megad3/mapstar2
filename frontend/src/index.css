@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: #10192b;
+  font-family: "Inter", sans-serif;
+}
+
+/* Pins Mapstar personnalisés */
+.mapstar-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: #d9a441;
+  box-shadow: 0 4px 10px rgba(16, 25, 43, 0.35);
+  border: 2px solid #f6f3ec;
+}
+.mapstar-pin span {
+  transform: rotate(45deg);
+  font-size: 14px;
+}
